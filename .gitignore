@@ -1,34 +1,340 @@
-# Gradle files
-.gradle/
-build/
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Candy Clicker Ultra Deluxe - Definitive Edition</title>
+    <style>
+        :root {
+            --bg-color: #fdf0f6;
+            --accent-color: #ff69b4;
+            --secondary-color: #ff1493;
+            --text-color: #4a0e2e;
+            --rebirth-color: #9c27b0;
+        }
 
-# Local configuration file (sdk path, etc)
-local.properties
+        body { 
+            background: var(--bg-color); 
+            font-family: 'Segoe UI', Tahoma, sans-serif; 
+            text-align: center; 
+            margin: 0;
+            overflow: hidden;
+            transition: background 1s ease;
+            color: var(--text-color);
+        }
 
-# Log/OS Files
-*.log
+        /* Themes */
+        body.theme-chocolate { --bg-color: #3e2723; --accent-color: #795548; --text-color: #ffffff; }
+        body.theme-lollipop { --bg-color: #fce4ec; --accent-color: #f06292; --text-color: #880e4f; }
+        body.theme-icecream { --bg-color: #e0f7fa; --accent-color: #4dd0e1; --text-color: #006064; }
 
-# Android Studio generated files and folders
-captures/
-.externalNativeBuild/
-.cxx/
-*.aab
-*.apk
-output-metadata.json
+        .hidden { display: none !important; }
 
-# IntelliJ
-*.iml
-.idea/
-misc.xml
-deploymentTargetDropDown.xml
-render.experimental.xml
+        .game-layout {
+            display: grid;
+            grid-template-columns: 260px 1fr 280px;
+            height: calc(100vh - 220px);
+            padding: 20px;
+            gap: 20px;
+        }
 
-# Keystore files
-*.jks
-*.keystore
+        .leaderboard, .shop {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            padding: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.3);
+            overflow-y: auto;
+        }
 
-# Google Services (e.g. APIs or Firebase)
-google-services.json
+        /* Chat System */
+        #chat-outer {
+            position: fixed; bottom: 80px; left: 300px; right: 300px;
+            background: rgba(0, 0, 0, 0.1); border-radius: 15px; padding: 10px;
+            backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.1);
+            z-index: 100;
+        }
+        #chat-log {
+            height: 90px; overflow-y: hidden;
+            display: flex; flex-direction: column; text-align: left;
+            margin-bottom: 5px;
+        }
+        .chat-msg { font-size: 0.85rem; margin: 2px 0; animation: fadeIn 0.3s ease; }
+        .chat-user { font-weight: bold; color: var(--secondary-color); }
+        .chat-player { color: #2196f3 !important; }
 
-# Android Profiling
-*.hprof
+        /* Settings Modal */
+        #settings-modal {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 320px; background: white; color: #333; padding: 25px;
+            border-radius: 25px; z-index: 10000; box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+            text-align: left;
+        }
+        .setting-row { display: flex; justify-content: space-between; align-items: center; margin: 15px 0; }
+        
+        /* UI Elements */
+        #bottom-left-ui { position: fixed; bottom: 20px; left: 20px; z-index: 500; }
+        .icon-btn { 
+            background: var(--accent-color); border: none; border-radius: 50%; 
+            width: 55px; height: 55px; cursor: pointer; font-size: 1.8rem; 
+            color: white; box-shadow: 0 4px 10px rgba(0,0,0,0.2); transition: 0.2s;
+        }
+        .icon-btn:hover { transform: scale(1.1); }
+
+        #main-candy { font-size: 9rem; cursor: pointer; transition: transform 0.1s; user-select: none; margin: 20px; filter: drop-shadow(0 10px 20px rgba(0,0,0,0.1)); }
+        #main-candy:active { transform: scale(1.15); }
+
+        button { width: 100%; padding: 12px; border-radius: 12px; border: none; background: var(--accent-color); color: white; font-weight: bold; cursor: pointer; margin-bottom: 8px; transition: 0.2s; }
+        button:hover:not(:disabled) { filter: brightness(1.1); }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        #rebirth-btn { background: var(--rebirth-color) !important; color: gold !important; border: 2px solid gold; }
+
+        .leader-entry { display: flex; justify-content: space-between; padding: 8px; margin: 4px 0; background: rgba(255,255,255,0.1); border-radius: 8px; font-size: 0.9rem; }
+        .is-player { background: var(--secondary-color) !important; color: white; font-weight: bold; }
+
+        .footer { position: fixed; bottom: 10px; right: 20px; font-size: 0.75rem; font-weight: bold; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <div id="main-menu" style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh;">
+        <h1 style="color: #ff1493; font-size: 4.5rem; margin: 0;">CANDY CLICKER</h1>
+        <p style="font-weight: bold; opacity: 0.7;">ULTRA DELUXE EDITION</p>
+        <button id="start-btn" style="width: auto; padding: 20px 80px; font-size: 1.2rem; margin-top: 20px;">START PLAYING</button>
+    </div>
+
+    <div id="game-container" class="game-layout hidden">
+        <div class="leaderboard">
+            <h3>Leaderboard</h3>
+            <div id="leader-list"></div>
+        </div>
+
+        <div class="center-area">
+            <h2 id="candy-count" style="font-size: 3rem; margin: 0;">0 Candies</h2>
+            <p id="stats-display" style="font-weight: bold; opacity: 0.8;">CPS: 0 | Click Power: 1</p>
+            <p id="rebirth-tag" style="color: var(--rebirth-color); font-weight: bold;"></p>
+            <div id="main-candy">🍭</div>
+        </div>
+
+        <div class="shop">
+            <h3 style="border-bottom: 2px solid var(--accent-color);">Human Clicks</h3>
+            <button onclick="buyClickUpgrade()">Stronger Grip (+2)<br><small id="click-cost">Cost: 50</small></button>
+            <button onclick="buyUpgrade('gym')">Finger Gym (+0.5)<br><small id="gym-cost">Cost: 150</small></button>
+            
+            <h3 style="border-bottom: 2px solid var(--accent-color); margin-top: 15px;">Bot CPS</h3>
+            <button onclick="buyUpgrade('gumdrop')">Gumdrop Bot (+1)<br><small id="gumdrop-cost">Cost: 10</small></button>
+            <button onclick="buyUpgrade('lollipop')">Lolly-Bot (+5)<br><small id="lollipop-cost">Cost: 100</small></button>
+            <button onclick="buyUpgrade('factory')">Factory (+100)<br><small id="factory-cost">Cost: 5000</small></button>
+            
+            <button id="rebirth-btn" class="hidden" onclick="rebirth()">✨ REBIRTH (5k) ✨</button>
+        </div>
+    </div>
+
+    <div id="chat-outer" class="hidden">
+        <div id="chat-log"></div>
+        <div style="display:flex; gap:8px;">
+            <input type="text" id="player-chat-input" style="flex:1; border-radius:10px; border:none; padding:8px;" placeholder="Say something to the bots...">
+            <button onclick="sendPlayerMsg()" style="width:80px; margin:0; padding:5px;">Send</button>
+        </div>
+    </div>
+
+    <div id="bottom-left-ui" class="hidden">
+        <button class="icon-btn" onclick="toggleSettings()">⚙️</button>
+    </div>
+
+    <div id="settings-modal" class="hidden">
+        <h2 style="margin-top:0;">Settings</h2>
+        <div class="setting-row">
+            <span>Sound Effects</span>
+            <input type="checkbox" id="sound-toggle" checked>
+        </div>
+        <div class="setting-row">
+            <span>Flashy Themes (Auto)</span>
+            <input type="checkbox" id="flashy-toggle" checked>
+        </div>
+        <div class="setting-row">
+            <span>Manual Theme</span>
+            <select id="theme-select" onchange="manualTheme(this.value)" style="padding:5px; border-radius:5px;">
+                <option value="cycle">Cycle</option>
+                <option value="theme-chocolate">Chocolate</option>
+                <option value="theme-lollipop">Lollipop</option>
+                <option value="theme-icecream">Ice Cream</option>
+            </select>
+        </div>
+        <button onclick="toggleSettings()" style="margin-top:10px;">Save & Close</button>
+    </div>
+
+    <div class="footer">SHS Studios | <a href="https://discord.gg/CZ9G295k" target="_blank" style="color:inherit;">Discord</a></div>
+
+    <script>
+        // --- DATA & STATE ---
+        let candies = parseFloat(localStorage.getItem('candies')) || 0;
+        let baseCps = parseFloat(localStorage.getItem('cps')) || 0;
+        let clickPower = parseFloat(localStorage.getItem('clickPower')) || 1;
+        let rebirths = parseInt(localStorage.getItem('rebirths')) || 0;
+        let clickCost = parseInt(localStorage.getItem('clickCost')) || 50;
+
+        const upgrades = {
+            gumdrop: { bC: 10, cost: 10, power: 1, id: 'gumdrop-cost', type: 'robot' },
+            lollipop: { bC: 100, cost: 100, power: 5, id: 'lollipop-cost', type: 'robot' },
+            factory: { bC: 5000, cost: 5000, power: 100, id: 'factory-cost', type: 'robot' },
+            gym: { bC: 150, cost: 150, power: 0.5, id: 'gym-cost', type: 'click' }
+        };
+
+        // Load costs
+        Object.keys(upgrades).forEach(k => {
+            let saved = localStorage.getItem(`cost_${k}`);
+            if(saved) upgrades[k].cost = parseInt(saved);
+        });
+
+        // --- AUDIO ENGINE ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playSfx(freq, type, dur) {
+            if (!document.getElementById('sound-toggle').checked) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + dur);
+        }
+
+        // --- BOT & SOCIAL SYSTEM ---
+        const names = ["Turbo", "Greedy", "Sweet", "Lazy", "Noob", "Epic", "Neon"];
+        const nouns = ["Bot", "Clicker", "Gummy", "Lolly", "User", "King"];
+        const bots = Array.from({length: 6}, () => ({
+            n: names[Math.floor(Math.random()*names.length)] + "_" + nouns[Math.floor(Math.random()*nouns.length)] + "_" + Math.floor(Math.random()*99),
+            s: Math.random()*2000, r: Math.random()*10 + 2
+        }));
+
+        function addChat(user, msg, isP = false) {
+            const log = document.getElementById('chat-log');
+            const d = document.createElement('div');
+            d.className = 'chat-msg';
+            d.innerHTML = `<span class="chat-user ${isP?'chat-player':''}">${user}:</span> ${msg}`;
+            log.appendChild(d);
+            if (log.children.length > 5) log.removeChild(log.firstChild);
+        }
+
+        function sendPlayerMsg() {
+            const input = document.getElementById('player-chat-input');
+            if(input.value.trim()) { addChat("YOU", input.value, true); input.value = ""; }
+        }
+
+        setInterval(() => {
+            if (Math.random() > 0.6) {
+                const b = bots[Math.floor(Math.random()*bots.length)];
+                const msgs = ["Just bought a factory!", "Anyone else clicking fast?", "🍭🍭🍭", "Rebirth soon!", "Ez game"];
+                addChat(b.n, msgs[Math.floor(Math.random()*msgs.length)]);
+            }
+        }, 5000);
+
+        // --- GAMEPLAY LOGIC ---
+        function updateUI() {
+            const boost = 1 + (rebirths * 0.2); // 20% boost per rebirth
+            document.getElementById('candy-count').innerText = `${Math.floor(candies).toLocaleString()} Candies`;
+            document.getElementById('stats-display').innerText = `CPS: ${(baseCps * boost).toFixed(1)} | Power: ${(clickPower * boost).toFixed(1)}`;
+            document.getElementById('rebirth-tag').innerText = rebirths > 0 ? `Rebirth Level: ${rebirths}` : "";
+            document.getElementById('click-cost').innerText = `Cost: ${clickCost}`;
+            
+            Object.keys(upgrades).forEach(k => {
+                const item = upgrades[k];
+                document.getElementById(item.id).innerText = `Cost: ${item.cost}`;
+                document.querySelector(`button[onclick*="'${k}'"]`).disabled = (candies < item.cost);
+            });
+            document.querySelector(`button[onclick="buyClickUpgrade()"]`).disabled = (candies < clickCost);
+            
+            const rb = document.getElementById('rebirth-btn');
+            if (candies >= 5000 || rebirths > 0) rb.classList.remove('hidden');
+            rb.disabled = (candies < 5000);
+        }
+
+        function buyClickUpgrade() {
+            if (candies >= clickCost) {
+                playSfx(500, 'sine', 0.1);
+                candies -= clickCost; clickPower += 2; clickCost = Math.floor(clickCost * 1.8);
+                updateUI();
+            }
+        }
+
+        function buyUpgrade(key) {
+            let item = upgrades[key];
+            if (candies >= item.cost) {
+                playSfx(600, 'sine', 0.1);
+                candies -= item.cost;
+                if(item.type === 'click') clickPower += item.power;
+                else baseCps += item.power;
+                item.cost = Math.floor(item.cost * 1.5);
+                updateUI();
+            }
+        }
+
+        function rebirth() {
+            if (candies < 5000) return;
+            playSfx(800, 'triangle', 0.4);
+            rebirths++; candies = 0; baseCps = 0; clickPower = 1; clickCost = 50;
+            Object.keys(upgrades).forEach(k => upgrades[k].cost = upgrades[k].bC);
+            addChat("SYSTEM", "✨ YOU REBIRTHED! (+20% Multiplier)");
+            updateUI();
+        }
+
+        document.getElementById('main-candy').onmousedown = () => {
+            playSfx(400 + Math.random()*100, 'sine', 0.05);
+            const boost = 1 + (rebirths * 0.2);
+            candies += (clickPower * boost);
+            updateUI();
+        };
+
+        // --- SETTINGS & THEMES ---
+        function toggleSettings() { document.getElementById('settings-modal').classList.toggle('hidden'); }
+        
+        function manualTheme(theme) {
+            document.body.classList.remove('theme-chocolate', 'theme-lollipop', 'theme-icecream');
+            if(theme !== 'cycle') document.body.classList.add(theme);
+        }
+
+        setInterval(() => {
+            if (document.getElementById('flashy-toggle').checked && document.getElementById('theme-select').value === 'cycle') {
+                const themes = ['theme-chocolate', 'theme-lollipop', 'theme-icecream'];
+                manualTheme(themes[Math.floor(Math.random()*themes.length)]);
+            }
+        }, 12000);
+
+        // --- MAIN LOOPS ---
+        setInterval(() => {
+            const boost = 1 + (rebirths * 0.2);
+            candies += (baseCps * boost) / 10;
+            updateUI();
+        }, 100);
+
+        setInterval(() => {
+            bots.forEach(b => b.s += b.r);
+            const p = [...bots, {n:"YOU", s:candies, isP:true}].sort((a,b)=>b.s-a.s);
+            document.getElementById('leader-list').innerHTML = p.map(x=>`<div class="leader-entry ${x.isP?'is-player':''}"><span>${x.n}</span><span>${Math.floor(x.s).toLocaleString()}</span></div>`).join('');
+        }, 1000);
+
+        // Save
+        setInterval(() => {
+            localStorage.setItem('candies', candies);
+            localStorage.setItem('cps', baseCps);
+            localStorage.setItem('clickPower', clickPower);
+            localStorage.setItem('rebirths', rebirths);
+            localStorage.setItem('clickCost', clickCost);
+            Object.keys(upgrades).forEach(k => localStorage.setItem(`cost_${k}`, upgrades[k].cost));
+        }, 5000);
+
+        document.getElementById('start-btn').onclick = () => {
+            audioCtx.resume();
+            document.getElementById('main-menu').classList.add('hidden');
+            ['game-container', 'chat-outer', 'bottom-left-ui'].forEach(id => document.getElementById(id).classList.remove('hidden'));
+            addChat("SYSTEM", "Joined Server #402. Good luck!");
+        };
+
+        updateUI();
+    </script>
+</body>
+</html>
